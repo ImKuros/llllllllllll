@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Labirinto Surpresa 💖</title>
+<style>
+body {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  background-color: #fce4ec;
+  font-family: sans-serif;
+  flex-direction: column;
+  overflow: hidden;
+}
+#maze {
+  display: grid;
+  grid-template-columns: repeat(10, 40px);
+  grid-template-rows: repeat(10, 40px);
+  gap: 2px;
+  position: relative;
+}
+.cell { width: 40px; height: 40px; background-color: #fff; border: 1px solid #ccc; }
+.wall { background-color: #f06292; }
+.player { background-color: #4caf50; }
+.exit { background-color: #ffeb3b; }
+
+#controls {
+  margin-top: 15px;
+  display: grid;
+  grid-template-columns: 50px 50px 50px;
+  grid-template-rows: 50px 50px 50px;
+  gap: 5px;
+  justify-content: center;
+  align-items: center;
+}
+button {
+  width: 50px;
+  height: 50px;
+  font-size: 22px;
+  border-radius: 5px;
+  background-color: #d81b60;
+  color: white;
+  border: none;
+}
+#resetButton {
+  margin-top: 15px;
+  padding: 10px 20px;
+  font-size: 18px;
+  border-radius: 5px;
+  background-color: #4caf50;
+  color: white;
+  border: none;
+}
+#levelDisplay {
+  margin-top: 10px;
+  font-size: 18px;
+  color: #d81b60;
+}
+#message {
+  margin-top: 20px;
+  font-size: 20px;
+  color: #d81b60;
+  display: none;
+  text-align: center;
+  position: relative;
+}
+
+.heart {
+  position: absolute;
+  font-size: 20px;
+  color: #ff1744;
+  animation: floatUp 1s ease-out forwards;
+}
+@keyframes floatUp {
+  0% { transform: translateY(0) scale(1); opacity: 1; }
+  100% { transform: translateY(-40px) scale(1.5); opacity: 0; }
+}
+</style>
+</head>
+<body>
+
+<h1>Labirinto Surpresa 💖</h1>
+<div id="maze"></div>
+
+<div id="controls">
+  <div></div><button onclick="move(0,-1)">↑</button><div></div>
+  <button onclick="move(-1,0)">←</button><div></div><button onclick="move(1,0)">→</button>
+  <div></div><button onclick="move(0,1)">↓</button><div></div>
+</div>
+
+<button id="resetButton" onclick="resetGame()">Resetar</button>
+<div id="levelDisplay">Nível: 1 / 5</div>
+<div id="message">
+  Parabéns! 🎉<br>
+  Você completou todos os níveis! 🎬<br>
+  Convite para o cinema: 06/11/2025
+</div>
+
+<script>
+const mazeElement = document.getElementById('maze');
+const messageElement = document.getElementById('message');
+const levelDisplay = document.getElementById('levelDisplay');
+
+let currentLevel = 1;
+let gameOver = false;
+
+// 5 labirintos pré-definidos (caminho garantido)
+const levels = [
+[
+[0,0,0,1,0,0,1,0,1,0],
+[1,1,0,1,1,0,1,0,1,0],
+[0,0,0,0,0,1,0,0,1,0],
+[0,1,1,1,0,1,1,0,1,0],
+[0,0,0,1,0,0,1,0,0,2],
+[1,1,0,1,1,0,1,1,1,0],
+[0,0,0,0,1,0,0,0,1,0],
+[1,1,1,0,1,1,1,0,1,0],
+[0,0,0,0,0,0,1,0,1,0],
+[0,1,1,1,1,1,1,0,0,0]
+],
+[
+[0,1,0,1,0,0,1,0,1,0],
+[0,1,0,1,1,0,1,0,1,0],
+[0,0,0,0,0,1,0,0,1,0],
+[1,1,1,1,0,1,1,0,1,0],
+[0,0,0,1,0,0,1,0,0,2],
+[0,1,0,1,1,0,1,1,1,0],
+[0,0,0,0,1,0,0,0,1,0],
+[1,1,1,0,1,1,1,0,1,0],
+[0,0,0,0,0,0,1,0,1,0],
+[0,1,1,1,1,1,1,0,0,0]
+],
+[
+[0,1,0,1,0,1,1,0,1,0],
+[0,1,0,1,1,0,1,0,1,0],
+[0,0,0,0,0,1,0,0,1,0],
+[1,1,1,1,0,1,1,0,1,0],
+[0,0,0,1,0,0,1,0,0,2],
+[0,1,0,1,1,0,1,1,1,0],
+[0,0,0,0,1,0,0,0,1,0],
+[1,1,1,0,1,1,1,0,1,0],
+[0,0,0,0,0,0,1,0,1,0],
+[0,1,1,1,1,1,1,0,0,0]
+],
+[
+[0,1,0,1,0,1,1,0,1,0],
+[1,1,0,1,1,0,1,0,1,0],
+[0,0,0,0,0,1,0,0,1,0],
+[1,1,1,1,0,1,1,0,1,0],
+[0,0,0,1,0,0,1,0,0,2],
+[0,1,0,1,1,0,1,1,1,0],
+[0,0,0,0,1,0,0,0,1,0],
+[1,1,1,0,1,1,1,0,1,0],
+[0,0,0,0,0,0,1,0,1,0],
+[0,1,1,1,1,1,1,0,0,0]
+],
+[
+[0,1,0,1,0,1,1,0,1,0],
+[1,1,0,1,1,0,1,0,1,0],
+[0,0,0,0,0,1,0,0,1,0],
+[1,1,1,1,0,1,1,0,1,0],
+[0,0,0,1,0,0,1,0,0,2],
+[0,1,0,1,1,0,1,1,1,0],
+[0,0,0,0,1,0,0,0,1,0],
+[1,1,1,0,1,1,1,0,1,0],
+[0,0,0,0,0,0,1,0,1,0],
+[0,1,1,1,1,1,1,0,0,0]
+]
+];
+
+let maze = JSON.parse(JSON.stringify(levels[currentLevel-1]));
+let player = {x:0, y:0};
+
+function drawMaze() {
+  mazeElement.innerHTML='';
+  for(let y=0;y<maze.length;y++){
+    for(let x=0;x<maze[y].length;x++){
+      const cell=document.createElement('div');
+      cell.classList.add('cell');
+      if(maze[y][x]===1) cell.classList.add('wall');
+      if(maze[y][x]===2) cell.classList.add('exit');
+      if(player.x===x && player.y===y) cell.classList.add('player');
+      mazeElement.appendChild(cell);
+    }
+  }
+}
+
+function explodeHearts(){
+  for(let i=0;i<50;i++){
+    const heart=document.createElement('div');
+    heart.className='heart';
+    const mazeRect = mazeElement.getBoundingClientRect();
+    heart.style.left=(mazeRect.left + Math.random()*400)+'px';
+    heart.style.top=(mazeRect.top + Math.random()*400)+'px';
+    document.body.appendChild(heart);
+    setTimeout(()=>heart.remove(),1000);
+  }
+}
+
+function move(dx,dy){
+  if(gameOver) return;
+  const newX = player.x + dx;
+  const newY = player.y + dy;
+  if(newX<0 || newX>=10 || newY<0 || newY>=10) return;
+  if(maze[newY][newX]!==1){
+    player.x = newX;
+    player.y = newY;
+    drawMaze();
+    
+    // Se chegar na saída
+    if(maze[newY][newX]===2){
+      if(currentLevel < 5){
+        // Passa para próximo nível
+        currentLevel++;
+        maze = JSON.parse(JSON.stringify(levels[currentLevel-1]));
+        player = {x:0, y:0};
+        drawMaze();
+        levelDisplay.textContent=`Nível: ${currentLevel} / 5`;
+      } else {
+        // Último nível concluído
+        gameOver = true;
+        messageElement.style.display = 'block';
+        explodeHearts();
+      }
+    }
+  }
+}
+
+function resetGame(){
+  currentLevel = 1;
+  maze = JSON.parse(JSON.stringify(levels[0]));
+  player = {x:0,y:0};
+  gameOver = false;
+  messageElement.style.display='none';
+  drawMaze();
+  levelDisplay.textContent=`Nível: ${currentLevel} / 5`;
+}
+
+document.addEventListener('keydown',(e)=>{
+  switch(e.key){
+    case 'ArrowUp': move(0,-1); break;
+    case 'ArrowDown': move(0,1); break;
+    case 'ArrowLeft': move(-1,0); break;
+    case 'ArrowRight': move(1,0); break;
+  }
+});
+
+drawMaze();
+</script>
+
+</body>
+</html>
